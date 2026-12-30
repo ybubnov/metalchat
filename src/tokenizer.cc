@@ -44,10 +44,8 @@ template <> struct tokenizer_adaptor<text::byte_pair_encoder<char>> {
             }
         }
 
-        throw std::runtime_error(
-            "tokenizer_loader::load: the JSON encoding does not provide "
-            "an input sequence regular expression"
-        );
+        throw std::runtime_error("tokenizer_loader::load: the JSON encoding does not provide "
+                                 "an input sequence regular expression");
     }
 
     std::string
