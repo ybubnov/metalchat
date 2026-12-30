@@ -13,6 +13,7 @@
 #include <metalchat/container.h>
 #include <metalchat/dtype.h>
 #include <metalchat/format.h>
+#include <metalchat/huggingface/tokenizer.h>
 #include <metalchat/nn/llama.h>
 #include <metalchat/quantization.h>
 #include <metalchat/reference.h>
@@ -155,28 +156,9 @@ public:
 
 /// Llama3 tokenizer loader for a model distributed through HuggingFace repository.
 ///
-/// The Meta's reference implementation distributes the tokenizer model in a tiktoken format,
-/// while HuggingFace maintain it's own JSON-based tokenizer format. This loader performs
-/// adaptation of HuggingFace JSON format into the MetalChat implementation of the tokenizer.
-///
-/// Note, it does not implement all features available in HuggingFace's tokenizer format, rather
-/// queries necessary tokens of data from the `tokenizer.json` file in order to replicate the
-/// original tiktoken format.
-struct llama3_tokenizer_loader {
-    using type = text::byte_pair_encoder<char>;
-
-    /// Load the tokenizer from the specified input stream.
-    ///
-    /// \param is An input stream containing a JSON-encoded tokenizer model (HuggingFace format).
-    type
-    load(std::istream& is) const;
-
-    /// Load the tokenizer from the specified local file.
-    ///
-    /// \param p A path to the JSON-encoded tokenizer model (HuggingFace format).
-    type
-    load(const std::filesystem::path& p) const;
-};
+/// The Meta's reference implementation distributes the tokenizer model in a tiktoken format, to
+/// load a tokenizer in that format use \ref reference::llama3_tokenizer_loader.
+using llama3_tokenizer_loader = tokenizer_loader<text::byte_pair_encoder<char>>;
 
 
 struct llama3_prompt {

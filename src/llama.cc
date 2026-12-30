@@ -81,56 +81,5 @@ llama3_options_serializer::save(std::ostream& os, const nn::llama3_options& opti
 }
 
 
-llama3_tokenizer_loader::type
-llama3_tokenizer_loader::load(std::istream& is) const
-{
-    namespace hf = metalchat::huggingface::detail;
-    auto model_file = jsoncons::decode_json<hf::tokenizer>(is);
-    std::string token_regex;
-
-    if (const auto seq = std::get_if<hf::sequence_tokenizer>(&model_file.pre_tokenizer)) {
-        for (const auto tokenizer : seq->pretokenizers) {
-            if (const auto split = std::get_if<hf::split_tokenizer>(&tokenizer)) {
-                token_regex = split->pattern.Regex;
-                break;
-            }
-        }
-    }
-
-    if (token_regex.empty()) {
-        throw std::runtime_error(
-            "llama3_tokenizer_loader::load: the JSON encoding does not provide "
-            "an input sequence regular expression"
-        );
-    }
-
-    text::gpt2_codec codec;
-    llama3_tokenizer_loader::type tokenizer(token_regex);
-
-    for (const auto& [value, key] : model_file.model.vocab) {
-        tokenizer.insert(codec.decode(value), key);
-    }
-    for (const auto& token : model_file.added_tokens) {
-        tokenizer.insert(codec.decode(token.content), token.id);
-    }
-
-    return tokenizer;
-}
-
-
-llama3_tokenizer_loader::type
-llama3_tokenizer_loader::load(const std::filesystem::path& p) const
-{
-    std::ifstream file(p, std::ios::binary | std::ios::in);
-    if (!file.is_open()) {
-        throw std::invalid_argument(
-            std::format("llama3_tokenizer_loader: failed opening file '{}'", p.string())
-        );
-    }
-
-    return load(file);
-}
-
-
 } // namespace huggingface
 } // namespace metalchat

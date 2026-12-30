@@ -7,6 +7,7 @@
 #include <algorithm>
 
 #include <metalchat/text/bpe.h>
+#include <metalchat/text/unicode_tokenizer.h>
 
 
 namespace metalchat {
@@ -92,6 +93,10 @@ private:
 
     Tokenizer _M_bpe;
 };
+
+
+/// A \ref sentence_piece tokenizer that accepts and produces utf-8 encoded strings.
+using unicode_sentence_piece = unicode_tokenizer_adaptor<sentence_piece>;
 
 
 } // namespace text
