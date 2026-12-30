@@ -5,10 +5,11 @@
 #pragma once
 
 #include <memory>
+#include <regex>
 #include <string_view>
 
 #include <metalchat/format.h>
-#include <metalchat/huggingface/llama.h>
+#include <metalchat/huggingface/tokenizer.h>
 #include <metalchat/nn/lfm.h>
 #include <metalchat/safetensor.h>
 #include <metalchat/text.h>
@@ -75,6 +76,10 @@ public:
         return doc;
     }
 };
+
+
+/// LFM2 tokenizer loader for a model distributed through HuggingFace repository.
+using lfm2_tokenizer_loader = tokenizer_loader<text::byte_pair_encoder<char>>;
 
 
 struct lfm2_prompt {
@@ -213,7 +218,7 @@ template <contiguous_container Container> struct lfm2_traits {
     using options_serializer = lfm2_options_serializer;
 
     using tokenizer_type = text::byte_pair_encoder<char>;
-    using tokenizer_loader = llama3_tokenizer_loader;
+    using tokenizer_loader = lfm2_tokenizer_loader;
     using formatter_type = lfm2_formatter<tokenizer_type>;
 
     static constexpr std::string_view tokenizer_location = "tokenizer.json";

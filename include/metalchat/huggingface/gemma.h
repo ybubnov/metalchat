@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include <metalchat/format.h>
+#include <metalchat/huggingface/tokenizer.h>
 #include <metalchat/nn/gemma.h>
 #include <metalchat/safetensor.h>
 #include <metalchat/text.h>
@@ -79,15 +80,9 @@ public:
 };
 
 
-struct gemma3_tokenizer_loader {
-    using type = text::unicode_tokenizer_adaptor<text::sentence_piece>;
-
-    type
-    load(std::istream& is) const;
-
-    type
-    load(const std::filesystem::path& p) const;
-};
+/// Gemma3 tokenizer loader for a model distributed through HuggingFace repository.
+using gemma3_tokenizer_loader =
+    tokenizer_loader<text::unicode_tokenizer_adaptor<text::sentence_piece>>;
 
 
 struct gemma3_prompt {

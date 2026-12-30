@@ -69,37 +69,5 @@ gemma3_options_serializer::save(std::ostream& os, const nn::gemma3_options& opti
 }
 
 
-gemma3_tokenizer_loader::type
-gemma3_tokenizer_loader::load(std::istream& is) const
-{
-    using model_type = metalchat::huggingface::detail::tokenizer;
-
-    auto model_file = jsoncons::decode_json<model_type>(is);
-    gemma3_tokenizer_loader::type tokenizer;
-
-    for (const auto& [value, key] : model_file.model.vocab) {
-        tokenizer.insert(value, key);
-    }
-    for (const auto& token : model_file.added_tokens) {
-        tokenizer.insert(token.content, token.id);
-    }
-
-    return tokenizer;
-}
-
-gemma3_tokenizer_loader::type
-gemma3_tokenizer_loader::load(const std::filesystem::path& p) const
-{
-    std::ifstream file(p, std::ios::binary | std::ios::in);
-    if (!file.is_open()) {
-        throw std::invalid_argument(
-            std::format("gemma3_tokenizer_loader: failed opening file '{}'", p.string())
-        );
-    }
-
-    return load(file);
-}
-
-
 } // namespace huggingface
 } // namespace metalchat

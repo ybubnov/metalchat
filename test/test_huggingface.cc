@@ -2,10 +2,16 @@
 // SPDX-FileCopyrightText: 2025 Yakau Bubnou
 // SPDX-FileType: SOURCE
 
+#include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <metalchat/huggingface/gemma.h>
+#include <metalchat/huggingface/lfm.h>
 #include <metalchat/huggingface/llama.h>
+#include <metalchat/huggingface/tokenizer.h>
 
 #include "metalchat/testing.h"
 
@@ -146,4 +152,128 @@ TEST_CASE("Test llama3 tokenizer loader", "[huggingface]")
     REQUIRE(TokenizerTraits::decode(tokenizer, 4) == "%");
     REQUIRE(TokenizerTraits::encode(tokenizer, "#")[0] == 2);
     REQUIRE(TokenizerTraits::encode(tokenizer, "<|begin_of_text|>")[0] == 128000);
+}
+
+
+TEST_CASE("Test gemma3 tokenizer loader", "[huggingface]")
+{
+    const std::string tokenizer_json = R"({
+      "version": "1.0",
+      "added_tokens": [
+        {"content": "<bos>",
+         "id": 2,
+         "single_word": false,
+         "lstrip": false,
+         "rstrip": false,
+         "normalized": false,
+         "special": true}
+      ],
+      "pre_tokenizer": {
+        "type": "Split",
+        "pattern": {"String": " "},
+        "behavior": "MergedWithPrevious",
+        "invert": false
+      },
+      "model": {
+        "type": "BPE",
+        "fuse_unk": true,
+        "byte_fallback": true,
+        "ignore_merges": false,
+        "vocab": {"a": 10, "▁dog": 11, "é": 12},
+        "merges": []
+      }
+    })";
+
+    std::stringstream input(tokenizer_json);
+
+    huggingface::gemma3_tokenizer_loader loader;
+    auto tokenizer = loader.load(input);
+
+    using Tokenizer = decltype(tokenizer);
+    using TokenizerTraits = text::tokenizer_traits<Tokenizer>;
+
+    REQUIRE(tokenizer.size() == 4);
+    REQUIRE(TokenizerTraits::decode(tokenizer, 11) == " dog");
+    REQUIRE(TokenizerTraits::encode(tokenizer, " dog")[0] == 11);
+    REQUIRE(TokenizerTraits::decode(tokenizer, 12) == "é");
+    REQUIRE(TokenizerTraits::encode(tokenizer, "<bos>")[0] == 2);
+}
+
+
+TEST_CASE("Test byte-level vocabulary of tokenizer loader", "[huggingface]")
+{
+    const std::string tokenizer_json = R"({
+      "version": "1.0",
+      "added_tokens": [],
+      "pre_tokenizer": {
+        "type": "Sequence",
+        "pretokenizers": [
+          {"type": "Split", "pattern": {"Regex": "\\s+|\\S+"}, "behavior": "Isolated", "invert": false}
+        ]
+      },
+      "model": {
+        "type": "BPE",
+        "fuse_unk": false,
+        "byte_fallback": false,
+        "ignore_merges": false,
+        "vocab": {"Ġdog": 0, "Ċ": 1},
+        "merges": []
+      }
+    })";
+
+    std::stringstream input(tokenizer_json);
+
+    huggingface::tokenizer_loader<text::bpe> loader;
+    auto tokenizer = loader.load(input);
+
+    using TokenizerTraits = text::tokenizer_traits<text::bpe>;
+
+    REQUIRE(tokenizer.size() == 2);
+    REQUIRE(TokenizerTraits::decode(tokenizer, 0) == " dog");
+    REQUIRE(TokenizerTraits::decode(tokenizer, 1) == "\n");
+}
+
+
+TEST_CASE("Test tokenizer loader without regular expression", "[huggingface]")
+{
+    const std::string tokenizer_json = R"({
+      "version": "1.0",
+      "added_tokens": [],
+      "pre_tokenizer": {
+        "type": "Split",
+        "pattern": {"String": " "},
+        "behavior": "MergedWithPrevious",
+        "invert": false
+      },
+      "model": {
+        "type": "BPE",
+        "fuse_unk": false,
+        "byte_fallback": false,
+        "ignore_merges": false,
+        "vocab": {"a": 0},
+        "merges": []
+      }
+    })";
+
+    std::stringstream input(tokenizer_json);
+
+    huggingface::tokenizer_loader<text::bpe> loader;
+    REQUIRE_THROWS_MATCHES(
+        loader.load(input), std::runtime_error,
+        MessageMatches(ContainsSubstring("does not provide an input sequence regular expression"))
+    );
+}
+
+
+TEMPLATE_TEST_CASE(
+    "Test tokenizer loader with missing file",
+    "[huggingface]",
+    huggingface::llama3_tokenizer_loader,
+    huggingface::gemma3_tokenizer_loader,
+    huggingface::lfm2_tokenizer_loader
+)
+{
+    TestType loader;
+    const std::filesystem::path path("does-not-exist/tokenizer.json");
+    REQUIRE_THROWS_AS(loader.load(path), std::invalid_argument);
 }
