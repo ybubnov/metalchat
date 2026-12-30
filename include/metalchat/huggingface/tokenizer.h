@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Yakau Bubnou
+// SPDX-FileCopyrightText: 2026 MetalChat Authors
 // SPDX-FileType: SOURCE
 
 #pragma once
@@ -24,9 +24,8 @@ namespace huggingface {
 ///
 /// The following tokenizers are supported:
 /// - \ref text::byte_pair_encoder, the vocabulary is decoded from the GPT-2 byte-level encoding,
-///   and a regular expression is taken from the first `Split` pre-tokenizer of a sequence.
-/// - \ref text::sentence_piece (wrapped into \ref text::unicode_tokenizer_adaptor), the
-///   vocabulary is used as is.
+///   and a regular expression is taken from the first `Split` pre-tokenizer that provides it.
+/// - \ref text::unicode_sentence_piece, the vocabulary is used as is.
 ///
 /// ```cpp
 /// using namespace metalchat;
@@ -54,7 +53,7 @@ template <typename Tokenizer> struct tokenizer_loader {
 
 
 extern template struct tokenizer_loader<text::byte_pair_encoder<char>>;
-extern template struct tokenizer_loader<text::unicode_tokenizer_adaptor<text::sentence_piece>>;
+extern template struct tokenizer_loader<text::unicode_sentence_piece>;
 
 
 } // namespace huggingface

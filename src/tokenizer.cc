@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Yakau Bubnou
+// SPDX-FileCopyrightText: 2026 MetalChat Authors
 // SPDX-FileType: SOURCE
 
 #include <format>
@@ -34,13 +34,9 @@ template <> struct tokenizer_adaptor<text::byte_pair_encoder<char>> {
         if (const auto seq = std::get_if<sequence_tokenizer>(&model.pre_tokenizer)) {
             for (const auto& pretokenizer : seq->pretokenizers) {
                 const auto split = std::get_if<split_tokenizer>(&pretokenizer);
-                if (split == nullptr) {
-                    continue;
+                if (split != nullptr && !split->pattern.Regex.empty()) {
+                    return text::byte_pair_encoder<char>(split->pattern.Regex);
                 }
-                if (split->pattern.Regex.empty()) {
-                    break;
-                }
-                return text::byte_pair_encoder<char>(split->pattern.Regex);
             }
         }
 
@@ -56,14 +52,14 @@ template <> struct tokenizer_adaptor<text::byte_pair_encoder<char>> {
 };
 
 
-template <> struct tokenizer_adaptor<text::unicode_tokenizer_adaptor<text::sentence_piece>> {
-    text::unicode_tokenizer_adaptor<text::sentence_piece>
+template <> struct tokenizer_adaptor<text::unicode_sentence_piece> {
+    text::unicode_sentence_piece
     make_tokenizer(const tokenizer&) const
     {
-        return text::unicode_tokenizer_adaptor<text::sentence_piece>();
+        return text::unicode_sentence_piece();
     }
 
-    const std::string&
+    std::string
     decode(const std::string& token) const
     {
         return token;
@@ -110,7 +106,7 @@ tokenizer_loader<Tokenizer>::load(const std::filesystem::path& p) const
 
 
 template struct tokenizer_loader<text::byte_pair_encoder<char>>;
-template struct tokenizer_loader<text::unicode_tokenizer_adaptor<text::sentence_piece>>;
+template struct tokenizer_loader<text::unicode_sentence_piece>;
 
 
 } // namespace huggingface

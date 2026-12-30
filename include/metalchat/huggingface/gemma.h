@@ -81,8 +81,7 @@ public:
 
 
 /// Gemma3 tokenizer loader for a model distributed through HuggingFace repository.
-using gemma3_tokenizer_loader =
-    tokenizer_loader<text::unicode_tokenizer_adaptor<text::sentence_piece>>;
+using gemma3_tokenizer_loader = tokenizer_loader<text::unicode_sentence_piece>;
 
 
 struct gemma3_prompt {
@@ -219,7 +218,7 @@ template <contiguous_container Container> struct gemma3_traits {
     using options_type = nn::gemma3_options;
     using options_serializer = gemma3_options_serializer;
 
-    using tokenizer_type = text::unicode_tokenizer_adaptor<text::sentence_piece>;
+    using tokenizer_type = text::unicode_sentence_piece;
     using tokenizer_loader = gemma3_tokenizer_loader;
     using formatter_type = gemma3_formatter<tokenizer_type>;
 
