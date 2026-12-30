@@ -53,7 +53,7 @@ nn::llama3_options
 llama3_options_serializer::load(std::istream& is) const
 {
     using options_type = metalchat::detail::llama3_reference_options;
-    auto options = jsoncons::decode_json<options_type>(is);
+    auto options = jsoncons::json::parse(is).as<options_type>();
 
     return nn::llama3_options{
         .head_dim = options.dim / options.n_heads,

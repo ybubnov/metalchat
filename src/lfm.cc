@@ -17,7 +17,7 @@ nn::lfm2_options
 lfm2_options_serializer::load(std::istream& is) const
 {
     using options_type = metalchat::huggingface::detail::lfm2_options;
-    auto options = jsoncons::decode_json<options_type>(is);
+    auto options = jsoncons::json::parse(is).as<options_type>();
 
     std::vector<nn::attentionkind> attentions;
     for (const auto& layer_type : options.layer_types) {

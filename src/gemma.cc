@@ -17,7 +17,7 @@ nn::gemma3_options
 gemma3_options_serializer::load(std::istream& is) const
 {
     using options_type = metalchat::huggingface::detail::gemma3_options;
-    auto options = jsoncons::decode_json<options_type>(is);
+    auto options = jsoncons::json::parse(is).as<options_type>();
 
     auto sliding_stride =
         options._sliding_window_pattern.value_or(options.sliding_window_pattern.value_or(0));
