@@ -74,7 +74,9 @@ template <typename Tokenizer>
 tokenizer_loader<Tokenizer>::type
 tokenizer_loader<Tokenizer>::load(std::istream& is) const
 {
-    auto model_file = jsoncons::decode_json<detail::tokenizer>(is);
+    // Do not use decode_json<T> here: since jsoncons 1.4.0 it inserts object members into
+    // a sorted container one by one, which is quadratic in the size of the vocabulary.
+    auto model_file = jsoncons::json::parse(is).as<detail::tokenizer>();
 
     detail::tokenizer_adaptor<Tokenizer> adaptor;
     auto tokenizer = adaptor.make_tokenizer(model_file);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2025 Yakau Bubnou
+// SPDX-FileCopyrightText: 2025-2026 Yakau Bubnou
 // SPDX-FileType: SOURCE
 
 #include <jsoncons/json.hpp>
@@ -41,7 +41,7 @@ nn::llama3_options
 llama3_options_serializer::load(std::istream& is) const
 {
     using options_type = metalchat::huggingface::detail::llama3_options;
-    auto options = jsoncons::decode_json<options_type>(is);
+    auto options = jsoncons::json::parse(is).as<options_type>();
 
     return nn::llama3_options{
         .head_dim = options.head_dim,

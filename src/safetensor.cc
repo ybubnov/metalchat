@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2025 Yakau Bubnou
+// SPDX-FileCopyrightText: 2025-2026 Yakau Bubnou
 // SPDX-FileType: SOURCE
 
 #include <jsoncons/json.hpp>
@@ -17,7 +17,7 @@ namespace metalchat {
 safetensor_index
 safetensor_index::open(std::istream& stream)
 {
-    return jsoncons::decode_json<safetensor_index>(stream);
+    return jsoncons::json::parse(stream).as<safetensor_index>();
 }
 
 
@@ -109,7 +109,7 @@ safetensor_document::parse_header(std::istream& is)
     using value_type = std::variant<safetensor_metadata, metadata_container>;
     using header_type = std::unordered_map<std::string, value_type>;
 
-    auto header_data = jsoncons::decode_json<header_type>(header_json);
+    auto header_data = jsoncons::json::parse(header_json).as<header_type>();
     for (auto [name, value] : header_data) {
         // Shame on designers of safetensor specification, garbage like this should
         // not be presented on the same level as tensor structures.
