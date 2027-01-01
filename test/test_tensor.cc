@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2025 Yakau Bubnou
+// SPDX-FileCopyrightText: 2025-2026 Yakau Bubnou
 // SPDX-FileType: SOURCE
 
 #include <catch2/catch_test_macros.hpp>
-
 
 #include <metalchat/accelerator.h>
 #include <metalchat/tensor.h>
@@ -177,6 +176,62 @@ TEST_CASE("Tensor transpose in scope", "[tensor::transpose]")
     for (const auto& v : x) {
         REQUIRE(v == 7.0);
     }
+}
+
+
+TEST_CASE("Tensor narrow of a narrowed tensor", "[tensor::narrow]")
+{
+    auto t = rand<float>({4, 6, 8});
+
+    // Narrow the dimensions 1 and 2 twice, the offsets of both steps have to add up.
+    auto t0 = t.narrow(1, 2, 4).narrow(2, 1, 6);
+    auto t1 = t0.narrow(1, 1, 2).narrow(2, 3, 2);
+
+    REQUIRE(t1.size(0) == 4);
+    REQUIRE(t1.size(1) == 2);
+    REQUIRE(t1.size(2) == 2);
+
+    for (std::size_t i = 0; i < t1.size(0); i++) {
+        for (std::size_t j = 0; j < t1.size(1); j++) {
+            for (std::size_t k = 0; k < t1.size(2); k++) {
+                CAPTURE(i, j, k);
+                REQUIRE((t1[i, j, k]) == (t[i, j + 3, k + 4]));
+            }
+        }
+    }
+}
+
+
+TEST_CASE("Tensor slice of a narrowed tensor", "[tensor::index_select]")
+{
+    auto t = rand<float>({4, 6, 8});
+
+    // The offsets of the narrowed tensor have to add up with the starts of the slices.
+    auto t0 = t.narrow(1, 2, 4).narrow(2, 1, 6);
+    auto t1 = t0.index_select(slice(1, 3), slice(1, 3), slice(3, 5));
+
+    REQUIRE(t1.size(0) == 2);
+    REQUIRE(t1.size(1) == 2);
+    REQUIRE(t1.size(2) == 2);
+
+    for (std::size_t i = 0; i < t1.size(0); i++) {
+        for (std::size_t j = 0; j < t1.size(1); j++) {
+            for (std::size_t k = 0; k < t1.size(2); k++) {
+                CAPTURE(i, j, k);
+                REQUIRE((t1[i, j, k]) == (t[i + 1, j + 3, k + 4]));
+            }
+        }
+    }
+}
+
+
+TEST_CASE("Tensor at out of range", "[tensor::at]")
+{
+    auto t = rand<float>({4, 6});
+
+    REQUIRE_NOTHROW(t.at(3));
+    REQUIRE_THROWS_AS(t.at(4), std::out_of_range);
+    REQUIRE_THROWS_AS(t.narrow(0, 1, 2).at(2), std::out_of_range);
 }
 
 

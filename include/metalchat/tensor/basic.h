@@ -781,7 +781,7 @@ public:
     at(std::size_t i) const
     {
         if (auto size0 = size(0); i >= size0) {
-            std::out_of_range(std::format(
+            throw std::out_of_range(std::format(
                 "tensor::at: index {} at dimension 0 is out of tensor size {}", i, size0
             ));
         }
@@ -836,7 +836,7 @@ public:
 
             t.set_size(dim, stop - start);
             t.set_stride(dim, stride(dim));
-            t.set_offset(dim, start * t.stride(dim));
+            t.set_offset(dim, offset(dim) + start * t.stride(dim));
             dim++;
         }(), ...);
 
@@ -912,7 +912,7 @@ public:
             t.set_stride(i, stride(i));
             t.set_offset(i, offset(i));
         }
-        t.set_offset(dim, t.stride(dim) * start);
+        t.set_offset(dim, t.offset(dim) + t.stride(dim) * start);
         t.set_size(dim, length);
         return t;
     }
