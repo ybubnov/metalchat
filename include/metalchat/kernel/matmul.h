@@ -60,9 +60,11 @@ public:
             return future_tensor(output, std::move(task_future));
         }
 
+        // A threadgroup of BlockSize x BlockSize threads computes a block of BlockSize rows by
+        // 2 * BlockSize columns of the output.
         auto grid = dim3(
             ceil_div(input_size1, BlockSize) * BlockSize,
-            ceil_div(weight_size2, BlockSize) * BlockSize, num_batches
+            ceil_div(weight_size2, 2 * BlockSize) * BlockSize, num_batches
         );
         auto thread = dim3(BlockSize, BlockSize);
 
