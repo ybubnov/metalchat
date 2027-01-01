@@ -22,6 +22,9 @@ template <typename T> struct __gemm_parameters {
 
 /// Matrix multiplication mat1(b x M x K) @ mat2(b x K x N) -> C(b x M x N)
 ///
+/// A threadgroup of BlockSize x BlockSize threads computes BlockSize x (2 * BlockSize) elements
+/// of the output, so that every SIMD-group of 32 threads has its own tile of the block.
+///
 /// Currently Metal framework supports only SIMD-group matrices of size 8x8, here we for
 /// simplicity of other computations (SIMD row and column) keep it as a kernel template
 /// parameter.
@@ -45,19 +48,19 @@ gemm(
     const uint N = mat2.size(2);
 
     threadgroup T m1_local[BlockSize][BlockSize];
-    threadgroup T m2_local[BlockSize][BlockSize];
+    threadgroup T m2_local[BlockSize][2 * BlockSize];
 
     const uint block_row = group_id.x * BlockSize;
-    const uint block_col = group_id.y * BlockSize;
+    const uint block_col = group_id.y * 2 * BlockSize;
 
     const uint batch = group_id.z;
     const uint thread_row = thread_id.x;
     const uint thread_col = thread_id.y;
 
-    constexpr uint tiles_per_simdgroup = BlockSize / TileSize;
+    constexpr uint simdgroups_per_row = 2 * BlockSize / TileSize;
 
-    const uint simd_row = (simd_gid / tiles_per_simdgroup) * TileSize;
-    const uint simd_col = (simd_gid % tiles_per_simdgroup) * TileSize;
+    const uint simd_row = (simd_gid / simdgroups_per_row) * TileSize;
+    const uint simd_col = (simd_gid % simdgroups_per_row) * TileSize;
 
     using SimdTensor = metal::simdgroup_matrix<T, TileSize, TileSize>;
     using SimdData = threadgroup T*;
@@ -67,21 +70,24 @@ gemm(
     SimdTensor m2_simd;
 
     uint row = block_row + thread_row;
-    uint col = block_col + thread_col;
 
     for (uint k = 0; k < K; k += BlockSize) {
         uint col_k = k + thread_col;
         m1_local[thread_row][thread_col] = (row < M && col_k < K) ? mat1.at(batch, row, col_k) : 0;
 
+        // The block of mat2 is twice as wide as the threadgroup.
         uint row_k = k + thread_row;
-        m2_local[thread_row][thread_col] = (row_k < K && col < N) ? mat2.at(batch, row_k, col) : 0;
+        for (uint c = thread_col; c < 2 * BlockSize; c += BlockSize) {
+            uint col_n = block_col + c;
+            m2_local[thread_row][c] = (row_k < K && col_n < N) ? mat2.at(batch, row_k, col_n) : 0;
+        }
 
         threadgroup_barrier(metal::mem_flags::mem_threadgroup);
 
 #pragma clang loop unroll(full)
         for (uint j = 0; j < BlockSize; j += TileSize) {
             metal::simdgroup_load(m1_simd, SimdData(m1_local), BlockSize, ulong2(j, simd_row));
-            metal::simdgroup_load(m2_simd, SimdData(m2_local), BlockSize, ulong2(simd_col, j));
+            metal::simdgroup_load(m2_simd, SimdData(m2_local), 2 * BlockSize, ulong2(simd_col, j));
             metal::simdgroup_multiply_accumulate(mm_simd, m1_simd, m2_simd, mm_simd);
         }
 
@@ -90,11 +96,14 @@ gemm(
 
     // Unload the result to a unused threadgroup matrix used to cache values from the
     // inputs matrices and then store the result into the output device memory.
-    metal::simdgroup_store(mm_simd, SimdData(m1_local), BlockSize, ulong2(simd_col, simd_row));
+    metal::simdgroup_store(mm_simd, SimdData(m2_local), 2 * BlockSize, ulong2(simd_col, simd_row));
     threadgroup_barrier(metal::mem_flags::mem_threadgroup);
 
-    if (row < M && col < N) {
-        output.at(batch, row, col) = m1_local[thread_row][thread_col];
+    for (uint c = thread_col; c < 2 * BlockSize; c += BlockSize) {
+        uint col_n = block_col + c;
+        if (row < M && col_n < N) {
+            output.at(batch, row, col_n) = m2_local[thread_row][c];
+        }
     }
 }
 
